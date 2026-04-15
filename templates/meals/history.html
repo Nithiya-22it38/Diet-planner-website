@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Meal History</h1>
+        <p>View your past meals and nutrition tracking</p>
+    </div>
+
+    <div class="history-section">
+        <!-- Time Range Selection -->
+        <div class="time-range-selector">
+            <a href="?days=7" class="time-btn {% if selected_days == 7 %}active{% endif %}">Last 7 Days</a>
+            <a href="?days=30" class="time-btn {% if selected_days == 30 %}active{% endif %}">Last 30 Days</a>
+            <a href="?days=90" class="time-btn {% if selected_days == 90 %}active{% endif %}">Last 90 Days</a>
+        </div>
+
+        {% if daily_totals %}
+            <!-- Daily Summary Chart -->
+            <div class="chart-section">
+                <h2>Daily Calorie Intake</h2>
+                <canvas id="dailyChart"></canvas>
+            </div>
+
+            <!-- Daily Totals -->
+            <div class="daily-totals-section">
+                {% for daily in daily_totals %}
+                    <div class="daily-summary">
+                        <h3>{% if daily.progress_date is string %}{{ daily.progress_date }}{% else %}{{ daily.progress_date.strftime('%B %d, %Y') }}{% endif %}</h3>
+                        <div class="daily-stats">
+                            <div class="stat">
+                                <span>Total Calories</span>
+                                <strong>{{ daily.total_calories }} kcal</strong>
+                                <small>{{ daily.calorie_percentage }}% of goal</small>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Meals List -->
+        {% if history %}
+            <div class="history-list">
+                <h2>Meals</h2>
+                {% set current_date = None %}
+                {% for meal in history %}
+                    {% if meal.meal_date != current_date %}
+                        {% if current_date is not none %}</div>{% endif %}
+                        <div class="date-group">
+                            <h3>{% if meal.meal_date is string %}{{ meal.meal_date }}{% else %}{{ meal.meal_date.strftime('%A, %B %d, %Y') }}{% endif %}</h3>
+                            <div class="meals-list">
+                        {% set current_date = meal.meal_date %}
+                    {% endif %}
+
+                    <div class="meal-entry">
+                        <span class="meal-type">{{ meal.meal_type.capitalize() }}</span>
+                        <span class="meal-name">{{ meal.name }}</span>
+                        <span class="meal-qty">x{{ meal.quantity }}</span>
+                        <span class="meal-cals">{{ (meal.calories * meal.quantity)|int }} kcal</span>
+                    </div>
+                {% endfor %}
+                {% if current_date is not none %}</div></div>{% endif %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h3>No meal history</h3>
+                <p>Start tracking your meals to see your history.</p>
+                <a href="{{ url_for('meals.add_meal') }}" class="btn btn-primary">Add Meal</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% block page_scripts %}<script>
+{% if daily_totals %}
+const ctx = document.getElementById('dailyChart').getContext('2d');
+const labels = {{ daily_totals|tojson|safe }}.map(d => new Date(d.progress_date).toLocaleDateString()).reverse();
+const data = {{ daily_totals|tojson|safe }}.map(d => d.total_calories).reverse();
+
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Daily Calories',
+            data: data,
+            backgroundColor: '#4B8F29',
+            borderColor: '#2d5a1a',
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: { y: { beginAtZero: true } }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

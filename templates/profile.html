@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>User Profile</h1>
+        <p>Manage your personal information and nutrition goals</p>
+    </div>
+
+    <div class="profile-section">
+        <div class="profile-card">
+            <h2>Personal Information</h2>
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <label>Username</label>
+                    <span>{{ user.username }}</span>
+                </div>
+                <div class="profile-item">
+                    <label>Email</label>
+                    <span>{{ user.email }}</span>
+                </div>
+                <div class="profile-item">
+                    <label>Full Name</label>
+                    <span>{{ user.full_name or 'Not set' }}</span>
+                </div>
+                <div class="profile-item">
+                    <label>Age</label>
+                    <span>{{ user.age or 'Not set' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <h2>Body Metrics</h2>
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <label>Gender</label>
+                    <span>{{ (user.gender or 'Not set').title() }}</span>
+                </div>
+                <div class="profile-item">
+                    <label>Height</label>
+                    <span>{{ user.height_cm or 'Not set' }} cm</span>
+                </div>
+                <div class="profile-item">
+                    <label>Weight</label>
+                    <span>{{ user.weight_kg or 'Not set' }} kg</span>
+                </div>
+                <div class="profile-item">
+                    <label>Activity Level</label>
+                    <span>{{ (user.activity_level or 'Not set').replace('_', ' ').title() }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-card">
+            <h2>Fitness Goals</h2>
+            <div class="profile-grid">
+                <div class="profile-item">
+                    <label>Goal</label>
+                    <span>
+                        {% if user.goal == 'lose' %}
+                            Lose Weight
+                        {% elif user.goal == 'gain' %}
+                            Gain Weight
+                        {% else %}
+                            Maintain Weight
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="profile-item">
+                    <label>Daily Calorie Goal</label>
+                    <span>{{ user.daily_calorie_goal or 'Not set' }} kcal</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-actions">
+        <a href="{{ url_for('main.calculator') }}" class="btn btn-primary">Update Goals</a>
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

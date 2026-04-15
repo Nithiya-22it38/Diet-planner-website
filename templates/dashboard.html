@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1>Welcome, {{ session.get('username') or 'User' }}! 👋</h1>
+        <p>{{ today.strftime('%A, %B %d, %Y') }}</p>
+    </div>
+
+    <!-- Calorie Summary Card -->
+    <div class="summary-card">
+        <div class="calorie-circle">
+            <div class="circle-content">
+                <div class="calorie-value">{{ totals.calories }}</div>
+                <div class="calorie-goal">of {{ calorie_goal }} kcal</div>
+                <div class="calorie-remaining" style="color: {% if remaining_calories >= 0 %}#4CAF50{% else %}#FF6B6B{% endif %}">
+                    {{ remaining_calories|abs }} kcal {% if remaining_calories >= 0 %}left{% else %}over{% endif %}
+                </div>
+            </div>
+            <svg viewBox="0 0 120 120" class="progress-ring">
+                <circle cx="60" cy="60" r="54" class="progress-background"></circle>
+                <circle cx="60" cy="60" r="54" class="progress-fill" 
+                        style="stroke-dasharray: {{ (calories_percentage / 100 * 339.29) }}px 339.29px"></circle>
+            </svg>
+        </div>
+
+        <div class="macro-breakdown">
+            <div class="macro">
+                <span class="macro-label">Protein</span>
+                <span class="macro-value">{{ "%.1f"|format(totals.protein) }}g</span>
+                <div class="macro-bar"><div style="width: {{ (totals.protein / 100) * 100 }}%"></div></div>
+            </div>
+            <div class="macro">
+                <span class="macro-label">Carbs</span>
+                <span class="macro-value">{{ "%.1f"|format(totals.carbs) }}g</span>
+                <div class="macro-bar"><div style="width: {{ (totals.carbs / 100) * 100 }}%"></div></div>
+            </div>
+            <div class="macro">
+                <span class="macro-label">Fats</span>
+                <span class="macro-value">{{ "%.1f"|format(totals.fats) }}g</span>
+                <div class="macro-bar"><div style="width: {{ (totals.fats / 100) * 100 }}%"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Meals by Type -->
+    <div class="meals-section">
+        <h2>Today's Meals</h2>
+        
+        {% if meals_by_type %}
+            <div class="meals-grid">
+                {% for meal_type in ['Breakfast', 'Lunch', 'Dinner', 'Snack'] %}
+                    <div class="meal-card">
+                        <h3>{{ meal_type }}</h3>
+                        {% if meal_type in meals_by_type %}
+                            <div class="meal-items">
+                                {% for meal in meals_by_type[meal_type] %}
+                                    <div class="meal-item">
+                                        <div class="meal-info">
+                                            <span class="meal-name">{{ meal.name }}</span>
+                                            <span class="meal-qty">x{{ meal.quantity }}</span>
+                                        </div>
+                                        <span class="meal-cal">{{ (meal.calories * meal.quantity)|int }} kcal</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-meal">No meals added</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="add-meal-group">
+            <a href="{{ url_for('meals.add_meal') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Add Meal
+            </a>
+            <a href="{{ url_for('meals.history') }}" class="btn btn-outline">
+                <i class="bi bi-clock-history"></i> History
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <h2>Quick Actions</h2>
+        <div class="actions-grid">
+            <a href="{{ url_for('main.calculator') }}" class="action-card">
+                <i class="bi bi-calculator"></i>
+                <span>Recalculate Calories</span>
+            </a>
+            <a href="{{ url_for('main.food_database') }}" class="action-card">
+                <i class="bi bi-search"></i>
+                <span>Search Foods</span>
+            </a>
+            <a href="{{ url_for('main.progress') }}" class="action-card">
+                <i class="bi bi-graph-up"></i>
+                <span>Track Progress</span>
+            </a>
+            <a href="{{ url_for('main.profile') }}" class="action-card">
+                <i class="bi bi-person-gear"></i>
+                <span>Update Profile</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Weekly Progress -->
+    {% if progress_history %}
+    <div class="progress-section">
+        <h2>Weekly Progress</h2>
+        <div class="progress-chart">
+            <canvas id="weeklyChart"></canvas>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% block page_scripts %}
+<script>
+// Initialize chart
+{% if progress_history %}
+const ctx = document.getElementById('weeklyChart').getContext('2d');
+const labels = {{ progress_history|tojson|safe }}.map(p => new Date(p.progress_date).toLocaleDateString()).reverse();
+const data = {{ progress_history|tojson|safe }}.map(p => p.total_calories).reverse();
+
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Daily Calories',
+            data: data,
+            borderColor: '#4B8F29',
+            backgroundColor: 'rgba(75, 143, 41, 0.1)',
+            tension: 0.4,
+            fill: true,
+            pointRadius: 5,
+            pointBackgroundColor: '#4B8F29'
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

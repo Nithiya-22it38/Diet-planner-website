@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Food Database</h1>
+        <p>Browse and search our comprehensive food nutrition database</p>
+    </div>
+
+    <div class="food-database-section">
+        <!-- Search and Filter -->
+        <div class="search-section">
+            <form method="GET" class="search-form">
+                <div class="search-input">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="search" placeholder="Search foods... (e.g., chicken, apple, rice)" value="{{ search_query }}">
+                </div>
+                {% if categories and not external_search %}
+                    <select name="category" class="filter-select">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.category }}" {% if selected_category == cat.category %}selected{% endif %}>
+                                {{ cat.category }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                {% endif %}
+                <div class="search-actions">
+                    <div class="source-group">
+                        <label for="source" class="source-label">Source</label>
+                        <select id="source" name="source" class="source-select">
+                            <option value="local" {% if not external_search %}selected{% endif %}>Local Database</option>
+                            <option value="external" {% if external_search %}selected{% endif %}>External Food API</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Search</button>
+                </div>
+            </form>
+            {% if external_search %}
+                <div class="alert alert-info mt-3">
+                    Showing live results from the external food API. If configured, Edamam results will be used; otherwise a fallback food database is queried.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Foods Grid -->
+        {% if foods %}
+            <div class="foods-grid">
+                {% for food in foods %}
+                    <div class="food-item">
+                        <div class="food-header">
+                            <h3>{{ food.name }}</h3>
+                            <span class="food-category">{{ food.category }}</span>
+                        </div>
+                        <div class="food-info">
+                            <p><strong>Serving:</strong> {{ food.serving_size }}</p>
+                            <p><strong>Calories:</strong> {{ food.calories }} kcal</p>
+                        </div>
+                        <div class="food-macros">
+                            <div class="macro-detail">
+                                <span>Protein</span>
+                                <strong>{{ food.protein_g }}g</strong>
+                            </div>
+                            <div class="macro-detail">
+                                <span>Carbs</span>
+                                <strong>{{ food.carbs_g }}g</strong>
+                            </div>
+                            <div class="macro-detail">
+                                <span>Fats</span>
+                                <strong>{{ food.fats_g }}g</strong>
+                            </div>
+                            {% if food.fiber_g %}
+                            <div class="macro-detail">
+                                <span>Fiber</span>
+                                <strong>{{ food.fiber_g }}g</strong>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% if food.source %}
+                            <p class="food-source"><strong>Source:</strong> {{ food.source }}</p>
+                        {% endif %}
+                        {% if is_authenticated %}
+                            {% if food.id is defined %}
+                                <a href="{{ url_for('meals.add_meal', food_id=food.id) }}" class="btn btn-sm btn-primary">Add to Meal</a>
+                            {% else %}
+                                <a href="{{ url_for('meals.add_meal', ext_name=food.name, ext_description=food.description, ext_calories=food.calories, ext_protein_g=food.protein_g, ext_carbs_g=food.carbs_g, ext_fats_g=food.fats_g, ext_fiber_g=food.fiber_g, ext_sodium_mg=food.sodium_mg, ext_category=food.category, ext_serving_size=food.serving_size, ext_source=food.source) }}" class="btn btn-sm btn-success">Add to Meal</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h3>No foods found</h3>
+                <p>Try adjusting your search or filter criteria.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
